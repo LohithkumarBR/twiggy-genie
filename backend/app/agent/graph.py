@@ -34,6 +34,13 @@ from backend.app.agent.confirmation import (
     create_order_execution_node
 )
 
+from backend.app.agent.cancellation import (
+    create_cancellation_request_tool,
+    cancellation_confirmation_node,
+    route_after_cancellation,
+    create_cancellation_execution_node
+)
+
 ALLOWED_TOOLS = {
     "get_user_profile",
     "search_restaurants",
@@ -72,6 +79,16 @@ async def build_genie_agent(token: str):
         "place_order"
     ]
 
+    cancellation_request_tool = (
+        create_cancellation_request_tool(
+            tools_by_name["track_order"]
+        )
+    )
+
+    tools.append(cancellation_request_tool)
+
+    cancel_order_tool = tools_by_name["cancel_order"]
+
     llm_with_tools = llm.bind_tools(tools)
 
     workflow = StateGraph(GenieState)
@@ -79,6 +96,18 @@ async def build_genie_agent(token: str):
     workflow.add_node(
         "final_response",
         create_final_response_node(llm)
+    )
+
+    workflow.add_node(
+        "cancellation_confirmation",
+        cancellation_confirmation_node
+    )
+
+    workflow.add_node(
+        "execute_cancellation",
+        create_cancellation_execution_node(
+            cancel_order_tool
+        )
     )
 
     # Preference extraction node
@@ -147,11 +176,26 @@ async def build_genie_agent(token: str):
         route_after_tools,
         {
             "agent": "agent",
-
             "human_confirmation": "human_confirmation",
-
-            "final_response": "final_response"
+            "final_response": "final_response",
+            "cancellation_confirmation": (
+                "cancellation_confirmation"
+            )
         }
+    )
+
+    workflow.add_conditional_edges(
+        "cancellation_confirmation",
+        route_after_cancellation,
+        {
+            "execute_cancellation": "execute_cancellation",
+            END: END
+        }
+    )
+
+    workflow.add_edge(
+        "execute_cancellation",
+        END
     )
 
     workflow.add_conditional_edges(
@@ -172,6 +216,7 @@ async def build_genie_agent(token: str):
         "final_response",
         END
     )
+
 
     memory = InMemorySaver()
 

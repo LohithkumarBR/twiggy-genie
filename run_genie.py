@@ -175,6 +175,22 @@ async def handle_interrupts(graph, config):
                 f"Order amount: "
                 f"Rs.{details['total_amount']}"
             )
+            
+        elif details["type"] == "cancel_confirmation":
+
+            print("ORDER CANCELLATION")
+
+            print(
+                f"Order ID: {details['order_id']}"
+            )
+
+            print(
+                f"Status: {details['status']}"
+            )
+
+            print(
+                f"Order amount: Rs.{details['total_amount']}"
+            )
 
         print("\n" + details["message"])
 

@@ -24,3 +24,7 @@ class GenieState(MessagesState):
     force_final_response: bool
 
     restriction_notices: list[str]
+
+    pending_cancellation: dict[str, Any] | None
+
+    cancellation_approved: bool

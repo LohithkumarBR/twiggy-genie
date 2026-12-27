@@ -79,22 +79,23 @@ def get_latest_order_preview(state: GenieState):
 
 def route_after_tools(state: GenieState):
 
-    preview = get_latest_order_preview(state)
+    from backend.app.agent.cancellation import (
+        get_cancellation_request
+    )
 
-    # Human confirmation takes priority
-
-    if preview is not None:
+    if get_latest_order_preview(state) is not None:
 
         return "human_confirmation"
 
-    # Stop repeated tool execution
+    if get_cancellation_request(state) is not None:
+
+        return "cancellation_confirmation"
 
     if state.get("force_final_response", False):
 
         return "final_response"
 
     return "agent"
-
 
 def human_confirmation_node(state: GenieState):
 
