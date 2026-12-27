@@ -12,6 +12,7 @@ from backend.app.database.base import Base
 from datetime import datetime, timezone
 from sqlalchemy import DateTime
 from sqlalchemy import func
+from sqlalchemy import Float
 
 
 class Order(Base):
@@ -55,6 +56,11 @@ class Order(Base):
         nullable=False
     )
 
+    distance_km: Mapped[float | None] = mapped_column(
+        Float,
+        nullable=True
+    )
+
     items = relationship(
         "OrderItem",
         back_populates="order",
@@ -67,7 +73,14 @@ class Order(Base):
             name="check_order_total"
         ),
         CheckConstraint(
-            "status IN ('placed', 'preparing', 'out_for_delivery', 'delivered', 'cancelled')",
+            "status IN ("
+            "'placed', "
+            "'accepted', "
+            "'preparing', "
+            "'out_for_delivery', "
+            "'delivered', "
+            "'cancelled'"
+            ")",
             name="check_order_status"
-        ),
+        )
     )

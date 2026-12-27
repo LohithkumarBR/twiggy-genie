@@ -1,6 +1,6 @@
 from uuid import uuid4
 
-from sqlalchemy import String, Integer, CheckConstraint
+from sqlalchemy import String, Integer, CheckConstraint, Float
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -43,4 +43,35 @@ class User(Base):
             name="check_user_diet"
         ),
         CheckConstraint("budget > 0", name="check_user_budget"),
+    )
+    
+    email: Mapped[str | None] = mapped_column(
+        String(255),
+        unique=True,
+        nullable=True
+    )
+
+    name: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True
+    )
+
+    password_hash: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True
+    )
+
+    address: Mapped[str | None] = mapped_column(
+        String(500),
+        nullable=True
+    )
+
+    latitude: Mapped[float | None] = mapped_column(
+        Float,
+        nullable=True
+    )
+
+    longitude: Mapped[float | None] = mapped_column(
+        Float,
+        nullable=True
     )

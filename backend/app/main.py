@@ -16,6 +16,7 @@ from backend.app.routers import genie
 
 from pathlib import Path
 from fastapi.responses import FileResponse
+from backend.app.routers import account
 
 # Create MCP HTTP application
 mcp_app = mcp.streamable_http_app()
@@ -44,7 +45,7 @@ app.include_router(auth_router)
 app.include_router(cart_router)
 app.include_router(order_router)
 app.include_router(genie.router)
-
+app.include_router(account.router)
 
 @app.get("/")
 def root():

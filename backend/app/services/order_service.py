@@ -16,6 +16,10 @@ from backend.app.models import Order, OrderItem
 
 import math
 
+from backend.app.services.delivery_service import (
+    calculate_delivery_eta
+)
+
 
 def validate_cart_for_order(
     db: Session,
@@ -193,17 +197,24 @@ def place_order(
                 detail="Additional confirmation required for orders above ₹2000"
             )
 
-        # 9. Create the order
-        eta_minutes = calculate_eta(
-            db,
-            validated_cart["items"]
+       # 9. Create the order with distance-based ETA
+
+        dishes = [
+            db.get(Dish, item["dish_id"])
+            for item in validated_cart["items"]
+        ]
+
+        delivery = calculate_delivery_eta(
+            dishes,
+            current_user
         )
 
         order = Order(
             user_id=current_user.id,
             total_amount=validated_cart["total_amount"],
             status="placed",
-            eta_minutes=eta_minutes
+            eta_minutes=delivery["eta_minutes"],
+            distance_km=delivery["distance_km"]
         )
 
         db.add(order)
@@ -271,30 +282,71 @@ def calculate_eta(db: Session, items: list[dict]):
 
     return max_prep_time + delivery_time
 
-def calculate_order_status(order: Order):
+def calculate_order_status(order):
 
-    if order.status in ["cancelled", "delivered"]:
+    if order.status in {
+        "cancelled",
+        "delivered"
+    }:
+
         return order.status
 
-    elapsed_minutes = (
-        datetime.now(timezone.utc) - order.created_at
-    ).total_seconds() / 60
+    now = datetime.now(timezone.utc)
 
-    preparation_end = max(
-        2,
-        order.eta_minutes - 20
+    elapsed_minutes = max(
+        0,
+        (
+            now - order.created_at
+        ).total_seconds() / 60
     )
 
-    if elapsed_minutes >= order.eta_minutes:
-        return "delivered"
+    eta = max(5, order.eta_minutes)
 
-    elif elapsed_minutes >= preparation_end:
-        return "out_for_delivery"
+    accepted_at = 1
 
-    elif elapsed_minutes >= 2:
-        return "preparing"
+    preparing_at = 2
 
-    return "placed"
+    delivery_at = max(
+        3,
+        eta * 0.65
+    )
+
+    if elapsed_minutes >= eta:
+
+        new_status = "delivered"
+
+    elif elapsed_minutes >= delivery_at:
+
+        new_status = "out_for_delivery"
+
+    elif elapsed_minutes >= preparing_at:
+
+        new_status = "preparing"
+
+    elif elapsed_minutes >= accepted_at:
+
+        new_status = "accepted"
+
+    else:
+
+        new_status = "placed"
+
+    status_priority = {
+        "placed": 0,
+        "accepted": 1,
+        "preparing": 2,
+        "out_for_delivery": 3,
+        "delivered": 4
+    }
+
+    if (
+        status_priority[new_status]
+        < status_priority[order.status]
+    ):
+
+        return order.status
+
+    return new_status
 
 def get_user_order(
     db: Session,
@@ -358,11 +410,17 @@ def build_order_response(order: Order):
         ],
         "created_at": order.created_at,
         "eta_minutes": order.eta_minutes,
+
+        # NEW: Delivery distance
+        "distance_km": order.distance_km,
+
         "remaining_minutes": remaining_minutes,
         "estimated_delivery_at": estimated_delivery_at,
-        "can_cancel": order.status in [
-            "placed", "preparing"
-        ]
+        "can_cancel": order.status in {
+            "placed",
+            "accepted",
+            "preparing"
+        }
     }
 
 def track_order(
@@ -418,6 +476,7 @@ def cancel_order(
     current_user: User,
     order_id: str
 ):
+
     order = get_user_order(
         db,
         current_user,
@@ -426,7 +485,13 @@ def cancel_order(
 
     current_status = calculate_order_status(order)
 
-    if current_status not in ["placed", "preparing"]:
+    # Allow cancellation before delivery starts
+    if current_status not in {
+        "placed",
+        "accepted",
+        "preparing"
+    }:
+
         db.rollback()
 
         raise HTTPException(
@@ -448,4 +513,3 @@ def cancel_order(
     db.commit()
 
     return response
-

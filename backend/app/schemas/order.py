@@ -54,6 +54,7 @@ class OrderTrackingResponse(BaseModel):
     remaining_minutes: int
     estimated_delivery_at: datetime
     can_cancel: bool
+    distance_km: float | None = None
 
 
 class CancelOrderResponse(BaseModel):
