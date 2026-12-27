@@ -54,6 +54,10 @@ def validate_cart_for_order(
         dish = cart_item.dish
 
         validate_dish(current_user, dish)
+        if not dish.restaurant.is_open:
+            raise HTTPException(409, "Restaurant is currently closed")
+        if dish.restaurant.city.casefold() != current_user.city.casefold():
+            raise HTTPException(409, "Restaurant is outside the delivery city")
 
         subtotal = dish.price * cart_item.quantity
 
@@ -71,8 +75,10 @@ def validate_cart_for_order(
         total_items += cart_item.quantity
 
     validate_budget(current_user, total_amount)
+    delivery = calculate_delivery_eta([item.dish for item in cart_items], current_user)
 
     return {
+        **delivery,
         "items": items,
         "total_items": total_items,
         "total_amount": total_amount,
@@ -113,6 +119,9 @@ def preview_order(
 
     return {
         "confirmation_id": confirmation.confirmation_id,
+        "eta_minutes": validated_cart["eta_minutes"],
+        "distance_km": validated_cart["distance_km"],
+        "eta_basis": validated_cart["eta_basis"],
         "items": validated_cart["items"],
         "total_items": validated_cart["total_items"],
         "total_amount": validated_cart["total_amount"],
@@ -248,6 +257,9 @@ def place_order(
             "items": validated_cart["items"],
             "total_items": validated_cart["total_items"],
             "total_amount": validated_cart["total_amount"],
+            "eta_minutes": order.eta_minutes,
+            "distance_km": order.distance_km,
+            "eta_basis": delivery["eta_basis"],
             "message": "Order placed successfully"
         }
 
@@ -513,3 +525,13 @@ def cancel_order(
     db.commit()
 
     return response
+
+def advance_order_statuses(db: Session):
+    """Periodic simulator: persist elapsed-time transitions even without a reader."""
+    orders = db.query(Order).filter(Order.status.in_([
+        "placed", "accepted", "preparing", "out_for_delivery"
+    ])).with_for_update(skip_locked=True).all()
+    for order in orders:
+        order.status = calculate_order_status(order)
+    db.commit()
+    return len(orders)

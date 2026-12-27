@@ -1,5 +1,6 @@
 import json
 import logging
+from backend.app.agent.usage import UsageTracker
 
 from langchain_core.messages import (
     AIMessage,
@@ -146,9 +147,11 @@ async def stream_genie(
                 }
             )
 
+            usage = UsageTracker()
+            config = {**session.config, "callbacks": [*(session.config.get("callbacks") or []), usage]}
             async for event in session.graph.astream(
                 graph_input,
-                config=session.config,
+                config=config,
                 stream_mode="updates"
             ):
 
@@ -304,6 +307,8 @@ async def stream_genie(
                         )
                     }
                 )
+
+            yield create_sse_event("usage", usage.snapshot())
 
             yield create_sse_event(
                 "done",
