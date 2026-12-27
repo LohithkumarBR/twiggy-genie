@@ -10,6 +10,7 @@ from backend.app.mcp_server.tools.cart_tools import (
 from backend.app.mcp_server.tools.order_tools import (
     register_order_tools
 )
+from mcp.server.transport_security import TransportSecuritySettings
 
 mcp = FastMCP(
     name="Twiggy Genie",
@@ -24,6 +25,22 @@ mcp = FastMCP(
     streamable_http_path="/"
 )
 
+mcp.settings.transport_security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=[
+        "localhost:*",
+        "127.0.0.1:*",
+        "[::1]:*",
+        "twiggy-genie-tc9y.onrender.com",
+        "twiggy-genie-tc9y.onrender.com:*"
+    ],
+    allowed_origins=[
+        "http://localhost:*",
+        "http://127.0.0.1:*",
+        "http://[::1]:*",
+        "https://twiggy-genie-tc9y.onrender.com"
+    ]
+)
 
 @mcp.tool()
 def health_check() -> dict:

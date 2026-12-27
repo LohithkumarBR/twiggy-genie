@@ -1,0 +1,16 @@
+{
+  "suite": "provided intents.json",
+  "completed": 30,
+  "passed_automated_checks": 18,
+  "failed_automated_checks": 12,
+  "success_rate_percent": 60.0,
+  "detected_constraint_violation_cases": 0,
+  "constraint_violation_rate_percent": 0.0,
+  "execution_errors": 3,
+  "average_agent_requested_tool_calls": 2.13,
+  "average_latency_seconds": 57.65,
+  "estimated_cost_usd": null,
+  "cost_covered_cases": 24,
+  "manual_review_cases": 13,
+  "note": "Automated checks and heuristics are not a semantic gold-standard. Tool count excludes hidden/internal calls; missing token telemetry is not zero cost."
+}

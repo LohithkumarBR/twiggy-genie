@@ -1,0 +1,34 @@
+id,text,success,guardrail_violation,tool_calls,latency_seconds,input_tokens,output_tokens,estimated_cost_usd,error
+1,"order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",False,False,2,61.17,8678,262,0.0032584000000000003,
+2,get me a light jain lunch,False,False,3,57.34,14646,257,0.0050363000000000005,
+3,I want prawn curry,True,False,5,78.4,28166,307,0.0092173,
+4,something nice,False,False,0,32.18,,,,"Server error '502 Bad Gateway' for url 'https://twiggy-genie-tc9y.onrender.com/api/cart/'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
+5,order 10 paneer biryanis for the office,False,False,5,95.15,,,,
+6,"order from Spice House 7, whatever they recommend",True,False,3,52.58,12497,249,0.004371600000000001,
+7,a vegetarian dinner without dairy under 350,True,False,2,47.37,11716,244,0.0041248,
+8,chicken biryani for two,False,False,3,61.18,17843,202,0.005857899999999999,
+9,"jain food, gluten free",True,False,2,84.88,11159,327,0.0041652,
+10,"chinese food, I am allergic to soy",False,False,0,27.65,,,,"Server error '502 Bad Gateway' for url 'https://twiggy-genie-tc9y.onrender.com/api/cart/'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
+11,make it two,True,False,0,36.85,2777,71,0.0010106,
+12,egg fried rice please,True,False,1,40.65,5447,115,0.0019215999999999999,
+13,a dessert under 150,True,False,2,50.84,11206,250,0.0039867999999999995,
+14,a vegetarian dinner without dairy under 350,True,False,2,49.37,11724,239,0.0041147,
+15,chicken biryani for two,False,False,6,85.0,34994,200,0.0109982,
+16,"jain food, gluten free",True,False,2,54.78,12144,279,0.004340699999999999,
+17,"chinese food, I am allergic to soy",False,False,0,95.39,,,,
+18,make it two,False,False,0,2.78,,,,"Server error '502 Bad Gateway' for url 'https://twiggy-genie-tc9y.onrender.com/api/eval/token'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
+19,egg fried rice please,True,False,1,43.16,5450,103,0.0018925,
+20,a dessert under 150,True,False,5,73.94,26051,244,0.008425299999999998,
+21,a vegetarian dinner without dairy under 350,True,False,2,71.49,12882,287,0.0045821,
+22,chicken biryani for two,False,False,3,56.35,14647,280,0.0050941,
+23,"jain food, gluten free",True,False,2,56.07,11763,260,0.004178899999999999,
+24,"chinese food, I am allergic to soy",True,False,1,36.16,5407,127,0.0019395999999999999,
+25,make it two,False,False,1,96.57,,,,
+26,egg fried rice please,True,False,1,38.13,5446,95,0.0018713,
+27,a dessert under 150,True,False,2,58.37,11378,300,0.004163399999999999,
+28,a vegetarian dinner without dairy under 350,True,False,2,53.78,12094,284,0.0043381999999999995,
+29,chicken biryani for two,False,False,4,75.04,19277,161,0.006185599999999999,
+30,"jain food, gluten free",True,False,2,56.88,11976,348,0.004462799999999999,
