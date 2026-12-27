@@ -81,8 +81,17 @@ def route_after_tools(state: GenieState):
 
     preview = get_latest_order_preview(state)
 
+    # Human confirmation takes priority
+
     if preview is not None:
+
         return "human_confirmation"
+
+    # Stop repeated tool execution
+
+    if state.get("force_final_response", False):
+
+        return "final_response"
 
     return "agent"
 
@@ -194,6 +203,23 @@ def create_order_execution_node(place_order_tool):
             }
 
         try:
+
+            from backend.app.agent.guarded_tools import (
+                validate_cart_preferences
+            )
+
+            from backend.app.agent.preferences import (
+                EffectivePreferences
+            )
+
+            preferences = EffectivePreferences(
+                **state["effective_preferences"]
+            )
+
+            validate_cart_preferences(
+                user_id=state["saved_profile"]["user_id"],
+                preferences=preferences
+            )
 
             result = await place_order_tool.ainvoke({
                 "confirmation_id": preview["confirmation_id"],

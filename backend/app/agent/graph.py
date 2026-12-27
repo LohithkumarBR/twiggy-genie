@@ -4,17 +4,28 @@ from langgraph.graph import (
     END
 )
 
-from langgraph.prebuilt import (
-    ToolNode,
-    tools_condition
-)
+from langgraph.prebuilt import tools_condition
 
 from langgraph.checkpoint.memory import InMemorySaver
 
 from backend.app.agent.state import GenieState
+
 from backend.app.agent.llm import get_llm
+
 from backend.app.agent.mcp_client import get_mcp_tools
-from backend.app.agent.nodes import create_agent_node
+
+from backend.app.agent.nodes import (
+    create_agent_node,
+    create_final_response_node
+)
+
+from backend.app.agent.preference_extractor import (
+    create_preference_node
+)
+
+from backend.app.agent.guarded_tools import (
+    create_guarded_tool_node
+)
 
 from backend.app.agent.confirmation import (
     human_confirmation_node,
@@ -22,7 +33,6 @@ from backend.app.agent.confirmation import (
     route_after_confirmation,
     create_order_execution_node
 )
-
 
 ALLOWED_TOOLS = {
     "get_user_profile",
@@ -38,7 +48,6 @@ ALLOWED_TOOLS = {
     "get_order_history"
 }
 
-
 async def build_genie_agent(token: str):
 
     llm = get_llm()
@@ -50,38 +59,60 @@ async def build_genie_agent(token: str):
         for tool in mcp_tools
     }
 
-    # Tools accessible to Gemini
     tools = [
         tool for tool in mcp_tools
         if tool.name in ALLOWED_TOOLS
     ]
 
-    # Restricted tool
-    place_order_tool = tools_by_name["place_order"]
+    profile_tool = tools_by_name[
+        "get_user_profile"
+    ]
+
+    place_order_tool = tools_by_name[
+        "place_order"
+    ]
 
     llm_with_tools = llm.bind_tools(tools)
 
     workflow = StateGraph(GenieState)
 
-    # Register nodes
+    workflow.add_node(
+        "final_response",
+        create_final_response_node(llm)
+    )
+
+    # Preference extraction node
+
+    workflow.add_node(
+        "preferences",
+        create_preference_node(
+            llm,
+            profile_tool
+        )
+    )
+
+    # Agent reasoning node
 
     workflow.add_node(
         "agent",
         create_agent_node(llm_with_tools)
     )
 
+    # Custom guarded tool execution node
+
     workflow.add_node(
         "tools",
-        ToolNode(
-            tools,
-            handle_tool_errors=True
-        )
+        create_guarded_tool_node(tools)
     )
+
+    # Human approval node
 
     workflow.add_node(
         "human_confirmation",
         human_confirmation_node
     )
+
+    # Restricted order execution node
 
     workflow.add_node(
         "execute_order",
@@ -90,14 +121,17 @@ async def build_genie_agent(token: str):
         )
     )
 
-    # Start graph
+    # Start with preference extraction
 
     workflow.add_edge(
         START,
-        "agent"
+        "preferences"
     )
 
-    # LLM routing
+    workflow.add_edge(
+        "preferences",
+        "agent"
+    )
 
     workflow.add_conditional_edges(
         "agent",
@@ -108,18 +142,17 @@ async def build_genie_agent(token: str):
         }
     )
 
-    # Tool result routing
-
     workflow.add_conditional_edges(
         "tools",
         route_after_tools,
         {
             "agent": "agent",
-            "human_confirmation": "human_confirmation"
+
+            "human_confirmation": "human_confirmation",
+
+            "final_response": "final_response"
         }
     )
-
-    # Human approval routing
 
     workflow.add_conditional_edges(
         "human_confirmation",
@@ -135,10 +168,13 @@ async def build_genie_agent(token: str):
         END
     )
 
-    memory = InMemorySaver()
-
-    graph = workflow.compile(
-        checkpointer=memory
+    workflow.add_edge(
+        "final_response",
+        END
     )
 
-    return graph
+    memory = InMemorySaver()
+
+    return workflow.compile(
+        checkpointer=memory
+    )
