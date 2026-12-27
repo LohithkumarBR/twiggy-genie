@@ -12,6 +12,10 @@ from backend.app.mcp_server.middleware import (
     MCPAuthMiddleware
 )
 
+from backend.app.routers import genie
+
+from pathlib import Path
+from fastapi.responses import FileResponse
 
 # Create MCP HTTP application
 mcp_app = mcp.streamable_http_app()
@@ -39,6 +43,7 @@ app.include_router(restaurant_router)
 app.include_router(auth_router)
 app.include_router(cart_router)
 app.include_router(order_router)
+app.include_router(genie.router)
 
 
 @app.get("/")
@@ -61,3 +66,12 @@ app.mount(
     "/mcp",
     MCPAuthMiddleware(mcp_app)
 )
+
+BASE_DIR = Path(__file__).resolve().parents[2]
+
+
+@app.get("/genie", include_in_schema=False)
+def genie_frontend():
+    return FileResponse(
+        BASE_DIR / "frontend" / "index.html"
+    )
